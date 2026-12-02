@@ -16,6 +16,8 @@ val localProperties = Properties().apply {
 }
 val giphyApiKey = localProperties.getProperty("GIPHY_API_KEY", "")
 val escapedGiphyApiKey = giphyApiKey.replace("\\", "\\\\").replace("\"", "\\\"")
+val aiModel = localProperties.getProperty("AI_MODEL", "gemini-2.5-flash")
+val escapedAiModel = aiModel.replace("\\", "\\\\").replace("\"", "\\\"")
 
 android {
   namespace = "com.example"
@@ -28,6 +30,7 @@ android {
     versionCode = 3
     versionName = "1.2"
     buildConfigField("String", "GIPHY_API_KEY", "\"$escapedGiphyApiKey\"")
+    buildConfigField("String", "AI_MODEL", "\"$escapedAiModel\"")
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }

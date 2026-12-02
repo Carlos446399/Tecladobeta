@@ -26,6 +26,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Assignment
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DocumentScanner
 import androidx.compose.material.icons.filled.Lock
@@ -82,6 +83,7 @@ fun SuggestionBar(
     onOpenClipboard: () -> Unit,
     onOpenTranslate: () -> Unit = {},
     onOpenOcr: () -> Unit = {},
+    onOpenAi: () -> Unit = {},
     onOpenSettings: () -> Unit,
     onToggleFloatingReader: (Boolean) -> Unit = {},
     modifier: Modifier = Modifier
@@ -248,7 +250,25 @@ fun SuggestionBar(
                         )
                     }
 
-                    // 6. Clipboard Tool
+                    // 6. AI writing assistant
+                    IconButton(
+                        onClick = {
+                            isShieldToolsOpen = false
+                            onOpenAi()
+                        },
+                        modifier = Modifier
+                            .size(34.dp)
+                            .testTag("shield_tool_ai")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.AutoAwesome,
+                            contentDescription = "Assistente de IA",
+                            tint = colors.accentKeyBackground,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+
+                    // 7. Clipboard Tool
                     IconButton(
                         onClick = {
                             isShieldToolsOpen = false

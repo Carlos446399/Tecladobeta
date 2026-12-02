@@ -29,6 +29,9 @@ import androidx.savedstate.SavedStateRegistryController
 import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import com.example.MainActivity
+import com.example.keyboard.ai.AiAction
+import com.example.keyboard.ai.AiAssistant
+import com.example.keyboard.ai.AiRequest
 import com.example.keyboard.data.AppPhrasesRepository
 import com.example.keyboard.data.ClipboardHistoryRepository
 import com.example.keyboard.data.InferredTone
@@ -78,6 +81,7 @@ class CustomInputMethodService : InputMethodService(),
     private lateinit var appPhrasesRepository: AppPhrasesRepository
     private lateinit var userDictionaryRepository: UserDictionaryRepository
     private lateinit var voiceInputManager: VoiceInputManager
+    private val aiAssistant = AiAssistant()
 
     private var vibrator: Vibrator? = null
     private var audioManager: AudioManager? = null
@@ -107,6 +111,15 @@ class CustomInputMethodService : InputMethodService(),
 
     private val _isIncognitoModeActive = MutableStateFlow(false)
     val isIncognitoModeActive = _isIncognitoModeActive.asStateFlow()
+
+    private val _aiInputText = MutableStateFlow("")
+    val aiInputText = _aiInputText.asStateFlow()
+
+    private val _aiResultText = MutableStateFlow("")
+    val aiResultText = _aiResultText.asStateFlow()
+
+    private val _isAiBusy = MutableStateFlow(false)
+    val isAiBusy = _isAiBusy.asStateFlow()
 
     private val shouldSuppressDataCollection: Boolean
         get() = _isSecureFieldActive.value || _isIncognitoModeActive.value
@@ -369,6 +382,9 @@ class CustomInputMethodService : InputMethodService(),
                 val voiceState by voiceInputManager.stateFlow.collectAsStateWithLifecycle()
                 val isVoiceActive = voiceState is VoiceRecognitionState.Listening
                 val recentClips by clipboardRepository.recentClips.collectAsStateWithLifecycle(emptyList())
+                val currentAiInput by aiInputText.collectAsStateWithLifecycle()
+                val currentAiResult by aiResultText.collectAsStateWithLifecycle()
+                val currentAiBusy by isAiBusy.collectAsStateWithLifecycle()
 
                 KeyboardMainView(
                     settings = currentSettings,
@@ -382,6 +398,9 @@ class CustomInputMethodService : InputMethodService(),
                     isSecureFieldActive = isSecureActive,
                     isIncognitoActive = isIncognitoActive,
                     clipboardClips = recentClips,
+                    aiInputText = currentAiInput,
+                    aiResultText = currentAiResult,
+                    isAiBusy = currentAiBusy,
                     onCharTyped = { char ->
                         handleChar(char)
                     },
@@ -451,6 +470,10 @@ class CustomInputMethodService : InputMethodService(),
                         }
                         startActivity(intent)
                     },
+                    onOpenAi = { prepareAiInput() },
+                    onAiAction = { action -> runAiAction(action) },
+                    onAiInsert = { insertAiResult() },
+                    onAiCopy = { copyAiResult() },
                     onOpenSettings = {
                         val intent = Intent(this@CustomInputMethodService, MainActivity::class.java).apply {
                             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -478,6 +501,62 @@ class CustomInputMethodService : InputMethodService(),
                 )
             }
         }
+    }
+
+    private fun prepareAiInput() {
+        if (shouldSuppressDataCollection) {
+            _aiInputText.value = ""
+            _aiResultText.value = ""
+            return
+        }
+        val ic = currentInputConnection ?: return
+        val selected = ic.getSelectedText(0)?.toString()?.trim().orEmpty()
+        val beforeCursor = ic.getTextBeforeCursor(AiAssistant.MAX_INPUT_CHARS, 0)?.toString().orEmpty()
+        _aiInputText.value = (selected.ifBlank { beforeCursor }).takeLast(AiAssistant.MAX_INPUT_CHARS)
+        _aiResultText.value = ""
+    }
+
+    private fun runAiAction(action: AiAction) {
+        if (shouldSuppressDataCollection || _aiInputText.value.isBlank()) return
+        _isAiBusy.value = true
+        _aiResultText.value = ""
+        val language = if (repository.settings.value.language == KeyboardLanguage.PT_BR) {
+            "português brasileiro"
+        } else {
+            "inglês americano"
+        }
+        lifecycleScope.launch {
+            try {
+                val result = withContext(Dispatchers.IO) {
+                    aiAssistant.transform(AiRequest(_aiInputText.value, action, language))
+                }
+                _aiResultText.value = result
+            } catch (error: Exception) {
+                Toast.makeText(
+                    this@CustomInputMethodService,
+                    error.message ?: "Não foi possível usar a IA agora.",
+                    Toast.LENGTH_SHORT
+                ).show()
+            } finally {
+                _isAiBusy.value = false
+            }
+        }
+    }
+
+    private fun insertAiResult() {
+        val result = _aiResultText.value.trim()
+        if (result.isBlank() || shouldSuppressDataCollection) return
+        currentInputConnection?.commitText(result, 1)
+        _aiInputText.value = result
+        _aiResultText.value = ""
+        syncWordFromCursor()
+    }
+
+    private fun copyAiResult() {
+        val result = _aiResultText.value.trim()
+        if (result.isBlank()) return
+        clipboardManager?.setPrimaryClip(android.content.ClipData.newPlainText("Resultado da IA", result))
+        Toast.makeText(this, "Resultado copiado", Toast.LENGTH_SHORT).show()
     }
 
     private fun handleToggleVoiceInput() {
