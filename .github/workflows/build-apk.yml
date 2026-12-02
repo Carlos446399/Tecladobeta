@@ -23,8 +23,9 @@ jobs:
         with:
           gradle-version: '9.3.1'
 
-      - name: Instalar Android SDK
-        uses: android-actions/setup-android@v3
+      # O Android SDK já vem instalado no ubuntu-latest (ANDROID_HOME)
+      - name: Conferir Android SDK
+        run: echo "SDK em $ANDROID_HOME" && ls "$ANDROID_HOME/platforms" | tail -3
 
       # O projeto assina o debug com debug.keystore na raiz, que não está no repositório
       - name: Criar debug.keystore
