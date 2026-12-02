@@ -26,6 +26,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Assignment
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DocumentScanner
 import androidx.compose.material.icons.filled.Lock
@@ -81,6 +82,7 @@ fun SuggestionBar(
     onLanguageToggle: () -> Unit,
     onOpenClipboard: () -> Unit,
     onOpenTranslate: () -> Unit = {},
+    onOpenAi: () -> Unit = {},
     onOpenOcr: () -> Unit = {},
     onOpenSettings: () -> Unit,
     onToggleFloatingReader: (Boolean) -> Unit = {},
@@ -208,6 +210,24 @@ fun SuggestionBar(
                             imageVector = Icons.Default.Quickreply,
                             contentDescription = "Frases Rápidas",
                             tint = colors.keyTextColor,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+
+                    // IA Agent Tool
+                    IconButton(
+                        onClick = {
+                            isShieldToolsOpen = false
+                            onOpenAi()
+                        },
+                        modifier = Modifier
+                            .size(34.dp)
+                            .testTag("shield_tool_ai")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.AutoAwesome,
+                            contentDescription = "Agente IA",
+                            tint = colors.accentKeyBackground,
                             modifier = Modifier.size(18.dp)
                         )
                     }
@@ -575,6 +595,20 @@ fun SuggestionBar(
                             modifier = Modifier
                                 .size(18.dp)
                                 .scale(if (isVoiceRecording) pulseScale else 1.0f)
+                        )
+                    }
+
+                    IconButton(
+                        onClick = onOpenAi,
+                        modifier = Modifier
+                            .size(34.dp)
+                            .testTag("suggestion_ai_btn")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.AutoAwesome,
+                            contentDescription = "Agente IA",
+                            tint = colors.accentKeyBackground,
+                            modifier = Modifier.size(18.dp)
                         )
                     }
 

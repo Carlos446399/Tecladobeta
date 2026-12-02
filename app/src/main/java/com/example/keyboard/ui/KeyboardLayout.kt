@@ -120,7 +120,7 @@ fun KeyboardLayout(
                     onModeChange = onModeChange
                 )
             }
-            KeyboardMode.EMOJI, KeyboardMode.CLIPBOARD, KeyboardMode.TRANSLATE -> {
+            KeyboardMode.EMOJI, KeyboardMode.CLIPBOARD, KeyboardMode.TRANSLATE, KeyboardMode.AI -> {
                 // Handled in parent composables
             }
         }
