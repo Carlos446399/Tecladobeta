@@ -3,6 +3,7 @@ package com.example.keyboard.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -31,6 +32,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.ScrollableTabRow
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -73,6 +75,7 @@ fun EmojiPickerView(
     var activeTab by remember { mutableStateOf(MediaTab.EMOJI) }
     var selectedEmojiCategoryIndex by remember { mutableIntStateOf(0) }
     var selectedStickerCategoryIndex by remember { mutableIntStateOf(0) }
+    var emojiQuery by remember { mutableStateOf("") }
 
     val context = LocalContext.current
     val emojiCategories = remember(context) { EmojiData.load(context) }
@@ -168,9 +171,33 @@ fun EmojiPickerView(
             }
         }
 
+        if (activeTab == MediaTab.EMOJI) {
+            TextField(
+                value = emojiQuery,
+                onValueChange = { emojiQuery = it },
+                modifier = Modifier.fillMaxWidth().height(40.dp).padding(horizontal = 8.dp),
+                placeholder = { Text("Pesquisar emoji ou código Unicode", fontSize = 11.sp) },
+                singleLine = true,
+                textStyle = androidx.compose.ui.text.TextStyle(fontSize = 13.sp),
+                colors = androidx.compose.material3.TextFieldDefaults.colors(
+                    focusedContainerColor = colors.keyBackground,
+                    unfocusedContainerColor = colors.keyBackground,
+                    focusedTextColor = colors.keyTextColor,
+                    unfocusedTextColor = colors.keyTextColor,
+                    focusedIndicatorColor = colors.accentKeyBackground,
+                    unfocusedIndicatorColor = Color.Transparent
+                )
+            )
+        }
+
         // Sub-content based on active Tab
         when (activeTab) {
             MediaTab.EMOJI -> {
+                val displayedEmojis = if (emojiQuery.isBlank()) {
+                    currentEmojiCategory.emojis
+                } else {
+                    EmojiData.search(context, emojiQuery)
+                }
                 // Emoji Sub-Category Tabs
                 ScrollableTabRow(
                     selectedTabIndex = selectedEmojiCategoryIndex,
@@ -210,12 +237,18 @@ fun EmojiPickerView(
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
                         modifier = Modifier.fillMaxSize()
                     ) {
-                        items(currentEmojiCategory.emojis) { emoji ->
+                        items(displayedEmojis) { emoji ->
                             Box(
                                 modifier = Modifier
                                     .size(42.dp)
                                     .clip(RoundedCornerShape(8.dp))
-                                    .clickable { onEmojiSelected(emoji) }
+                                    .combinedClickable(
+                                        onClick = {
+                                            EmojiData.recordUse(context, emoji)
+                                            onEmojiSelected(emoji)
+                                        },
+                                        onLongClick = { EmojiData.toggleFavorite(context, emoji) }
+                                    )
                                     .testTag("emoji_$emoji"),
                                 contentAlignment = Alignment.Center
                             ) {

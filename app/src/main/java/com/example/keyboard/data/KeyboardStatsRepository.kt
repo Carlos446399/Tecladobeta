@@ -39,6 +39,8 @@ data class StatsSummary(
     val totalWords: Long = 0L,
     val totalChars: Long = 0L,
     val averageWpm: Int = 0,
+    val activeMinutes: Int = 0,
+    val averageCharsPerWord: Double = 0.0,
     val currentStreakDays: Int = 0,
     val mostUsedKey: String = "-",
     val mostUsedKeyCount: Long = 0L
@@ -74,6 +76,10 @@ class KeyboardStatsRepository private constructor(context: Context) {
             totalWords = entity.totalWordsTyped,
             totalChars = entity.totalCharsTyped,
             averageWpm = wpm,
+            activeMinutes = (activeDurationMs / 60000L).toInt(),
+            averageCharsPerWord = if (entity.totalWordsTyped > 0) {
+                entity.totalCharsTyped.toDouble() / entity.totalWordsTyped.toDouble()
+            } else 0.0,
             currentStreakDays = entity.currentStreakDays,
             mostUsedKey = topKey?.keyChar ?: "-",
             mostUsedKeyCount = topKey?.count ?: 0L
