@@ -22,6 +22,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import com.example.keyboard.ai.AiAction
+import com.example.keyboard.ai.AiAssistantPanel
 import com.example.keyboard.data.AppPhrasesRepository
 import com.example.keyboard.data.InferredTone
 import com.example.keyboard.data.db.ClipboardItemEntity
@@ -63,6 +65,13 @@ fun KeyboardMainView(
     onStickerSelected: (StickerItem) -> Unit = {},
     onGifSelected: (GiphyMediaItem) -> Unit = {},
     onOpenOcr: () -> Unit = {},
+    aiInputText: String = "",
+    aiResultText: String = "",
+    isAiBusy: Boolean = false,
+    onOpenAi: () -> Unit = {},
+    onAiAction: (AiAction) -> Unit = {},
+    onAiInsert: () -> Unit = {},
+    onAiCopy: () -> Unit = {},
     onOpenSettings: () -> Unit,
     onToggleFloatingReader: (Boolean) -> Unit = {},
     onHideKeyboard: () -> Unit,
@@ -78,6 +87,7 @@ fun KeyboardMainView(
     var translationInputText by remember { mutableStateOf("") }
     var translationKeyboardMode by remember { mutableStateOf(KeyboardMode.LETTERS) }
     var translationShiftState by remember { mutableStateOf(ShiftState.OFF) }
+    var isAiOpen by remember { mutableStateOf(false) }
 
     // Adaptive Chameleon Theme Resolution (overrides default theme if enabled and match exists)
     val effectiveColors = remember(settings.themeType, settings.accentColorType, settings.adaptiveThemeEnabled, settings.ledEffectEnabled, activePackageName) {
@@ -113,6 +123,19 @@ fun KeyboardMainView(
             .background(finalBackground)
             .navigationBarsPadding()
     ) {
+        if (isAiOpen) {
+            AiAssistantPanel(
+                inputText = aiInputText,
+                resultText = aiResultText,
+                isBusy = isAiBusy,
+                isSecureField = isSecureFieldActive || isIncognitoActive,
+                colors = effectiveColors,
+                onAction = onAiAction,
+                onInsert = onAiInsert,
+                onCopy = onAiCopy,
+                onClose = { isAiOpen = false }
+            )
+        }
         // Keep the top strip reserved in every mode so the keyboard does not jump vertically.
         if (mode != KeyboardMode.EMOJI && mode != KeyboardMode.CLIPBOARD && mode != KeyboardMode.TRANSLATE) {
             SuggestionBar(
@@ -152,6 +175,10 @@ fun KeyboardMainView(
                     mode = KeyboardMode.TRANSLATE
                 },
                 onOpenOcr = onOpenOcr,
+                onOpenAi = {
+                    isAiOpen = true
+                    onOpenAi()
+                },
                 onOpenSettings = onOpenSettings,
                 onToggleFloatingReader = onToggleFloatingReader
             )
