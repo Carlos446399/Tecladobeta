@@ -15,6 +15,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -39,6 +40,7 @@ import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Icon
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
@@ -110,11 +112,59 @@ fun SuggestionBar(
         label = "micPulseScale"
     )
 
+    Column(modifier = modifier.fillMaxWidth().background(colors.suggestionBackground)) {
+    // Barra de aplicativos do teclado (sempre visível)
     Box(
-        modifier = modifier
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(38.dp),
+        contentAlignment = Alignment.CenterStart
+    ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(appsScrollState)
+                .padding(horizontal = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    BarTool(Icons.Default.AutoAwesome, "Agente IA", colors.accentKeyBackground, "bar_tool_ai", onOpenAi)
+                    BarTool(Icons.Default.Translate, "Tradução", colors.keyTextColor, "bar_tool_translate", onOpenTranslate)
+                    BarTool(Icons.Default.Assignment, "Área de Transferência", colors.keyTextColor, "bar_tool_clipboard", onOpenClipboard)
+                    BarTool(Icons.Default.Quickreply, "Frases Rápidas", colors.keyTextColor, "bar_tool_quick_phrases", onToggleQuickPhrases)
+                    BarTool(Icons.Default.DocumentScanner, "Scanner OCR", colors.keyTextColor, "bar_tool_ocr", onOpenOcr)
+                    BarTool(
+                        if (isIncognitoActive) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+                        "Modo Incógnito", colors.keyTextColor, "bar_tool_incognito", onToggleIncognito
+                    )
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(if (isFloatingReaderEnabled) colors.accentKeyBackground.copy(alpha = 0.2f) else colors.actionKeyBackground)
+                            .clickable {
+                                val nextEnabled = !isFloatingReaderEnabled
+                                isFloatingReaderEnabled = nextEnabled
+                                onToggleFloatingReader(nextEnabled)
+                            }
+                            .padding(horizontal = 7.dp, vertical = 5.dp)
+                            .testTag("bar_tool_floating_reader"),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = if (isFloatingReaderEnabled) "Bolha ON" else "Bolha OFF",
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = if (isFloatingReaderEnabled) colors.accentKeyBackground else colors.keyTextColor
+                        )
+                    }
+                    BarTool(Icons.Default.Settings, "Configurações", colors.keyTextColor, "bar_tool_settings", onOpenSettings)
+                }
+    }
+    HorizontalDivider(color = colors.dividerColor, thickness = 0.5.dp)
+    Box(
+        modifier = Modifier
             .fillMaxWidth()
             .height(44.dp)
-            .background(colors.suggestionBackground)
             .padding(horizontal = 4.dp),
         contentAlignment = Alignment.Center
     ) {
@@ -361,45 +411,11 @@ fun SuggestionBar(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             if (suggestions.isEmpty()) {
-                                // Sem sugestões: mostra os aplicativos do teclado na barra
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .horizontalScroll(appsScrollState),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(2.dp)
-                                ) {
-                                    BarTool(Icons.Default.AutoAwesome, "Agente IA", colors.accentKeyBackground, "bar_tool_ai", onOpenAi)
-                                    BarTool(Icons.Default.Translate, "Tradução", colors.keyTextColor, "bar_tool_translate", onOpenTranslate)
-                                    BarTool(Icons.Default.Assignment, "Área de Transferência", colors.keyTextColor, "bar_tool_clipboard", onOpenClipboard)
-                                    BarTool(Icons.Default.Quickreply, "Frases Rápidas", colors.keyTextColor, "bar_tool_quick_phrases", onToggleQuickPhrases)
-                                    BarTool(Icons.Default.DocumentScanner, "Scanner OCR", colors.keyTextColor, "bar_tool_ocr", onOpenOcr)
-                                    BarTool(
-                                        if (isIncognitoActive) Icons.Default.VisibilityOff else Icons.Default.Visibility,
-                                        "Modo Incógnito", colors.keyTextColor, "bar_tool_incognito", onToggleIncognito
-                                    )
-                                    Box(
-                                        modifier = Modifier
-                                            .clip(RoundedCornerShape(8.dp))
-                                            .background(if (isFloatingReaderEnabled) colors.accentKeyBackground.copy(alpha = 0.2f) else colors.actionKeyBackground)
-                                            .clickable {
-                                                val nextEnabled = !isFloatingReaderEnabled
-                                                isFloatingReaderEnabled = nextEnabled
-                                                onToggleFloatingReader(nextEnabled)
-                                            }
-                                            .padding(horizontal = 7.dp, vertical = 5.dp)
-                                            .testTag("bar_tool_floating_reader"),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Text(
-                                            text = if (isFloatingReaderEnabled) "Bolha ON" else "Bolha OFF",
-                                            fontSize = 10.sp,
-                                            fontWeight = FontWeight.SemiBold,
-                                            color = if (isFloatingReaderEnabled) colors.accentKeyBackground else colors.keyTextColor
-                                        )
-                                    }
-                                    BarTool(Icons.Default.Settings, "Configurações", colors.keyTextColor, "bar_tool_settings", onOpenSettings)
-                                }
+                                Text(
+                                    text = "…",
+                                    color = colors.keySecondaryTextColor,
+                                    fontSize = 14.sp
+                                )
                             } else {
                                 suggestions.take(3).forEachIndexed { index, suggestion ->
                                     val isCenterPrimary = index == (suggestions.size / 2).coerceAtMost(1)
@@ -486,6 +502,7 @@ fun SuggestionBar(
                 modifier = Modifier.size(19.dp)
             )
         }
+    }
     }
 }
 
