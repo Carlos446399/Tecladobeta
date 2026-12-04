@@ -474,10 +474,42 @@ class CustomInputMethodService : InputMethodService(),
                         if (shouldSuppressDataCollection) "" else {
                             currentInputConnection?.getSelectedText(0)?.toString()?.take(2000).orEmpty()
                         }
+                    },
+                    getFieldTextForAi = {
+                        if (shouldSuppressDataCollection) "" else {
+                            val ic = currentInputConnection
+                            val selected = ic?.getSelectedText(0)?.toString().orEmpty()
+                            if (selected.isNotBlank()) selected.take(6000) else {
+                                val before = ic?.getTextBeforeCursor(6000, 0)?.toString().orEmpty()
+                                val after = ic?.getTextAfterCursor(6000, 0)?.toString().orEmpty()
+                                before + after
+                            }
+                        }
+                    },
+                    onReplaceFieldText = { newText ->
+                        replaceFieldText(newText)
                     }
                 )
             }
         }
+    }
+
+    // Troca o texto selecionado (ou o campo inteiro) pelo resultado da IA
+    private fun replaceFieldText(newText: String) {
+        val ic = currentInputConnection ?: return
+        ic.beginBatchEdit()
+        ic.finishComposingText()
+        val selected = ic.getSelectedText(0)
+        if (selected.isNullOrEmpty()) {
+            val before = ic.getTextBeforeCursor(6000, 0)?.length ?: 0
+            val after = ic.getTextAfterCursor(6000, 0)?.length ?: 0
+            ic.deleteSurroundingText(before, after)
+        }
+        ic.commitText(newText, 1)
+        ic.endBatchEdit()
+        lastAutocorrectUndo = null
+        currentWordBuffer.clear()
+        syncWordFromCursor()
     }
 
     private fun handleToggleVoiceInput() {

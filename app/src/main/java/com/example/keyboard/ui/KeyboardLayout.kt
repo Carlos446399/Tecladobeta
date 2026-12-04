@@ -120,7 +120,7 @@ fun KeyboardLayout(
                     onModeChange = onModeChange
                 )
             }
-            KeyboardMode.EMOJI, KeyboardMode.CLIPBOARD, KeyboardMode.TRANSLATE -> {
+            KeyboardMode.EMOJI, KeyboardMode.CLIPBOARD, KeyboardMode.TRANSLATE, KeyboardMode.AI -> {
                 // Handled in parent composables
             }
         }
@@ -442,9 +442,10 @@ private fun NumbersLayout(
     onEnter: () -> Unit,
     onModeChange: (KeyboardMode) -> Unit
 ) {
-    val row1 = listOf("1", "2", "3", "4", "5", "6", "7", "8", "9", "0")
-    val row2 = listOf("@", "#", "$", "%", "&", "*", "-", "+", "(", ")")
-    val row3 = listOf("!", "\"", "'", ":", ";", "/", "?")
+    // ?123 → página só de símbolos
+    val row1 = listOf("@", "#", "$", "€", "£", "&", "_", "(", ")", "\"")
+    val row2 = listOf("'", "!", "?", ":", ";", "/", "\\", "|", "~", "`")
+    val row3 = listOf("^", "*", "{", "}", "[", "]", "•", "°", "¿")
 
     // Row 1
     Row(modifier = Modifier.fillMaxWidth()) {
@@ -491,7 +492,7 @@ private fun NumbersLayout(
     ) {
         // Switch to Symbols =\<
         KeyboardKey(
-            modifier = Modifier.weight(1.5f),
+            modifier = Modifier.weight(1.3f),
             text = "=\\<",
             isAction = true,
             colors = colors,
@@ -638,9 +639,10 @@ private fun SymbolsLayout(
     onEnter: () -> Unit,
     onModeChange: (KeyboardMode) -> Unit
 ) {
-    val row1 = listOf("~", "`", "|", "•", "√", "π", "÷", "×", "¶", "∆")
-    val row2 = listOf("£", "¢", "€", "¥", "^", "°", "=", "{", "}", "\\")
-    val row3 = listOf("%", "_", "[", "]", "<", ">", "¡", "¿")
+    // =\< → números e símbolos matemáticos
+    val row1 = listOf("1", "2", "3", "4", "5", "6", "7", "8", "9", "0")
+    val row2 = listOf("+", "-", "×", "÷", "=", "%", "<", ">", "(", ")")
+    val row3 = listOf("√", "π", "^", "±", "≠", "≤", "≥", "²")
 
     // Row 1
     Row(modifier = Modifier.fillMaxWidth()) {
@@ -685,10 +687,10 @@ private fun SymbolsLayout(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        // Switch back to ?123
+        // Volta para a página de símbolos
         KeyboardKey(
             modifier = Modifier.weight(1.4f),
-            text = "?123",
+            text = "#@&",
             isAction = true,
             colors = colors,
             height = keyHeight,

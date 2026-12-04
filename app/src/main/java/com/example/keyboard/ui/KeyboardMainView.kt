@@ -22,6 +22,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import com.example.ai.AiPanelView
+import com.example.ai.AiTool
 import com.example.keyboard.data.AppPhrasesRepository
 import com.example.keyboard.data.InferredTone
 import com.example.keyboard.data.db.ClipboardItemEntity
@@ -67,6 +69,8 @@ fun KeyboardMainView(
     onToggleFloatingReader: (Boolean) -> Unit = {},
     onHideKeyboard: () -> Unit,
     getSelectedTextForTranslation: () -> String = { "" },
+    getFieldTextForAi: () -> String = { "" },
+    onReplaceFieldText: (String) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -78,6 +82,8 @@ fun KeyboardMainView(
     var translationInputText by remember { mutableStateOf("") }
     var translationKeyboardMode by remember { mutableStateOf(KeyboardMode.LETTERS) }
     var translationShiftState by remember { mutableStateOf(ShiftState.OFF) }
+    var aiPromptText by remember { mutableStateOf("") }
+    var aiStartTool by remember { mutableStateOf<AiTool?>(null) }
 
     // Adaptive Chameleon Theme Resolution (overrides default theme if enabled and match exists)
     val effectiveColors = remember(settings.themeType, settings.accentColorType, settings.adaptiveThemeEnabled, settings.ledEffectEnabled, activePackageName) {
@@ -114,7 +120,7 @@ fun KeyboardMainView(
             .navigationBarsPadding()
     ) {
         // Keep the top strip reserved in every mode so the keyboard does not jump vertically.
-        if (mode != KeyboardMode.EMOJI && mode != KeyboardMode.CLIPBOARD && mode != KeyboardMode.TRANSLATE) {
+        if (mode != KeyboardMode.EMOJI && mode != KeyboardMode.CLIPBOARD && mode != KeyboardMode.TRANSLATE && mode != KeyboardMode.AI) {
             SuggestionBar(
                 suggestions = if (settings.suggestionsEnabled) suggestions else emptyList(),
                 quickPhrases = toneSortedPhrases,
@@ -150,6 +156,18 @@ fun KeyboardMainView(
                     translationKeyboardMode = KeyboardMode.LETTERS
                     translationShiftState = ShiftState.OFF
                     mode = KeyboardMode.TRANSLATE
+                },
+                onOpenAi = {
+                    translationKeyboardMode = KeyboardMode.LETTERS
+                    translationShiftState = ShiftState.OFF
+                    aiStartTool = null
+                    mode = KeyboardMode.AI
+                },
+                onAiTool = { tool ->
+                    translationKeyboardMode = KeyboardMode.LETTERS
+                    translationShiftState = ShiftState.OFF
+                    aiStartTool = tool
+                    mode = KeyboardMode.AI
                 },
                 onOpenOcr = onOpenOcr,
                 onOpenSettings = onOpenSettings,
@@ -235,6 +253,55 @@ fun KeyboardMainView(
                             },
                             onSpace = { translationInputText += " " },
                             onEnter = { translationInputText += "\n" },
+                            onShiftToggle = {
+                                translationShiftState = when (translationShiftState) {
+                                    ShiftState.OFF -> ShiftState.SHIFTED
+                                    ShiftState.SHIFTED -> ShiftState.CAPS_LOCKED
+                                    ShiftState.CAPS_LOCKED -> ShiftState.OFF
+                                }
+                            },
+                            onModeChange = { requestedMode ->
+                                if (requestedMode == KeyboardMode.LETTERS || requestedMode == KeyboardMode.NUMBERS || requestedMode == KeyboardMode.SYMBOLS) {
+                                    translationKeyboardMode = requestedMode
+                                }
+                            },
+                            onLanguageToggle = {},
+                            onHideKeyboard = { mode = KeyboardMode.LETTERS }
+                        )
+                    }
+                }
+                KeyboardMode.AI -> {
+                    Column {
+                        AiPanelView(
+                            colors = effectiveColors,
+                            promptText = aiPromptText,
+                            onPromptChange = { aiPromptText = it },
+                            startTool = aiStartTool,
+                            isBlocked = isSecureFieldActive || isIncognitoActive,
+                            getFieldText = getFieldTextForAi,
+                            onReplaceFieldText = onReplaceFieldText,
+                            onInsertText = { text -> onCharTyped(text) },
+                            onClose = { mode = KeyboardMode.LETTERS }
+                        )
+                        // teclado interno: digita na caixa do agente, não no aplicativo
+                        KeyboardLayout(
+                            mode = translationKeyboardMode,
+                            shiftState = translationShiftState,
+                            imeAction = imeAction,
+                            settings = settings.copy(showEmojiKey = false),
+                            colors = effectiveColors,
+                            onChar = { char ->
+                                aiPromptText += char
+                                if (translationShiftState == ShiftState.SHIFTED) translationShiftState = ShiftState.OFF
+                            },
+                            onBackspace = {
+                                if (aiPromptText.isNotEmpty()) {
+                                    val end = aiPromptText.offsetByCodePoints(aiPromptText.length, -1)
+                                    aiPromptText = aiPromptText.substring(0, end)
+                                }
+                            },
+                            onSpace = { aiPromptText += " " },
+                            onEnter = { aiPromptText += "\n" },
                             onShiftToggle = {
                                 translationShiftState = when (translationShiftState) {
                                     ShiftState.OFF -> ShiftState.SHIFTED

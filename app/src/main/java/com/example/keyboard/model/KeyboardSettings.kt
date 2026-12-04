@@ -61,7 +61,8 @@ enum class KeyboardMode {
     SYMBOLS,
     EMOJI,
     CLIPBOARD,
-    TRANSLATE
+    TRANSLATE,
+    AI
 }
 
 data class KeyboardSettings(
