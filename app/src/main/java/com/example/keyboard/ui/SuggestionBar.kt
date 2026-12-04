@@ -58,6 +58,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.ai.AiTool
 import com.example.keyboard.reader.FloatingReaderPreferences
 import com.example.keyboard.model.KeyboardLanguage
 import com.example.keyboard.model.KeyboardThemeColors
@@ -83,6 +84,7 @@ fun SuggestionBar(
     onOpenClipboard: () -> Unit,
     onOpenTranslate: () -> Unit = {},
     onOpenAi: () -> Unit = {},
+    onAiTool: (AiTool) -> Unit = {},
     onOpenOcr: () -> Unit = {},
     onOpenSettings: () -> Unit,
     onToggleFloatingReader: (Boolean) -> Unit = {},
@@ -91,6 +93,7 @@ fun SuggestionBar(
     val context = LocalContext.current
     val phrasesScrollState = rememberScrollState()
     val toolsScrollState = rememberScrollState()
+    val appsScrollState = rememberScrollState()
     var isShieldToolsOpen by remember { mutableStateOf(false) }
     var isFloatingReaderEnabled by remember(context) {
         mutableStateOf(FloatingReaderPreferences.isEnabled(context))
@@ -122,7 +125,7 @@ fun SuggestionBar(
             label = "shieldDrawerTransition"
         ) { toolsOpen ->
             if (toolsOpen) {
-                // SHIELD TOOLS DRAWER ("Guarda os outros ícones")
+                // ESCUDO: cada função de IA é um botão independente
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -130,7 +133,6 @@ fun SuggestionBar(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    // The shield itself is anchored at the right edge; this label stays with the drawer.
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(8.dp))
@@ -145,8 +147,14 @@ fun SuggestionBar(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
+                            Icon(
+                                imageVector = Icons.Default.AutoAwesome,
+                                contentDescription = null,
+                                tint = colors.accentKeyBackground,
+                                modifier = Modifier.size(13.dp)
+                            )
                             Text(
-                                text = "Ferramentas",
+                                text = "IA",
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = colors.accentKeyBackground
@@ -154,202 +162,28 @@ fun SuggestionBar(
                         }
                     }
 
-                    VerticalDivider(
-                        modifier = Modifier
-                            .padding(horizontal = 2.dp, vertical = 8.dp)
-                            .width(1.dp),
-                        color = colors.dividerColor
-                    )
-
-                    // 1. Voice Mic Tool
-                    IconButton(
-                        onClick = {
-                            isShieldToolsOpen = false
-                            onToggleVoiceInput()
-                        },
-                        modifier = Modifier
-                            .size(34.dp)
-                            .testTag("shield_tool_voice")
-                    ) {
-                        Icon(
-                            imageVector = if (isVoiceRecording) Icons.Default.MicOff else Icons.Default.Mic,
-                            contentDescription = "Digitação por Voz",
-                            tint = if (isVoiceRecording) colors.accentKeyBackground else colors.keyTextColor,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
-
-                    // 2. Incognito Privacy Tool
-                    IconButton(
-                        onClick = {
-                            onToggleIncognito()
-                        },
-                        modifier = Modifier
-                            .size(34.dp)
-                            .testTag("shield_tool_incognito")
-                    ) {
-                        Icon(
-                            imageVector = if (isIncognitoActive) Icons.Default.VisibilityOff else Icons.Default.Visibility,
-                            contentDescription = if (isIncognitoActive) "Desativar Incógnito" else "Ativar Incógnito",
-                            tint = if (isIncognitoActive) colors.accentKeyBackground else colors.keyTextColor,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
-
-                    // 3. Quick Phrases Tool
-                    IconButton(
-                        onClick = {
-                            isShieldToolsOpen = false
-                            onToggleQuickPhrases()
-                        },
-                        modifier = Modifier
-                            .size(34.dp)
-                            .testTag("shield_tool_quick_phrases")
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Quickreply,
-                            contentDescription = "Frases Rápidas",
-                            tint = colors.keyTextColor,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
-
-                    // IA Agent Tool
-                    IconButton(
-                        onClick = {
-                            isShieldToolsOpen = false
-                            onOpenAi()
-                        },
-                        modifier = Modifier
-                            .size(34.dp)
-                            .testTag("shield_tool_ai")
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.AutoAwesome,
-                            contentDescription = "Agente IA",
-                            tint = colors.accentKeyBackground,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
-
-                    // 4. Translate Tool
-                    IconButton(
-                        onClick = {
-                            isShieldToolsOpen = false
-                            onOpenTranslate()
-                        },
-                        modifier = Modifier
-                            .size(34.dp)
-                            .testTag("shield_tool_translate")
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Translate,
-                            contentDescription = "Tradução Offline",
-                            tint = colors.keyTextColor,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
-
-                    // 5. OCR Scanner Tool
-                    IconButton(
-                        onClick = {
-                            isShieldToolsOpen = false
-                            onOpenOcr()
-                        },
-                        modifier = Modifier
-                            .size(34.dp)
-                            .testTag("shield_tool_ocr")
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.DocumentScanner,
-                            contentDescription = "Scanner OCR",
-                            tint = colors.keyTextColor,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
-
-                    // 6. Clipboard Tool
-                    IconButton(
-                        onClick = {
-                            isShieldToolsOpen = false
-                            onOpenClipboard()
-                        },
-                        modifier = Modifier
-                            .size(34.dp)
-                            .testTag("shield_tool_clipboard")
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Assignment,
-                            contentDescription = "Área de Transferência",
-                            tint = colors.keyTextColor,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
-
-                    // Floating reader visibility toggle
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(if (isFloatingReaderEnabled) colors.accentKeyBackground.copy(alpha = 0.2f) else colors.actionKeyBackground)
-                            .clickable {
-                            val nextEnabled = !isFloatingReaderEnabled
-                            isFloatingReaderEnabled = nextEnabled
-                            onToggleFloatingReader(nextEnabled)
-                            }
-                            .padding(horizontal = 7.dp, vertical = 5.dp)
-                            .testTag("shield_tool_floating_reader"),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    AiTool.entries.forEach { tool ->
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(colors.keyBackground)
+                                .border(0.5.dp, colors.dividerColor, RoundedCornerShape(8.dp))
+                                .clickable {
+                                    isShieldToolsOpen = false
+                                    onAiTool(tool)
+                                }
+                                .padding(horizontal = 8.dp, vertical = 5.dp)
+                                .testTag("shield_ai_${tool.name}"),
+                            contentAlignment = Alignment.Center
                         ) {
-                            Icon(
-                                imageVector = if (isFloatingReaderEnabled) Icons.Default.Visibility else Icons.Default.VisibilityOff,
-                                contentDescription = null,
-                                tint = if (isFloatingReaderEnabled) colors.accentKeyBackground else colors.keyTextColor,
-                                modifier = Modifier.size(16.dp)
-                            )
                             Text(
-                                text = if (isFloatingReaderEnabled) "Bolha ON" else "Bolha OFF",
-                                fontSize = 10.sp,
+                                text = "${tool.emoji} ${tool.label}",
+                                fontSize = 11.sp,
                                 fontWeight = FontWeight.SemiBold,
-                                color = colors.keyTextColor
+                                color = colors.keyTextColor,
+                                maxLines = 1
                             )
                         }
-                    }
-
-                    // 7. Settings Tool
-                    IconButton(
-                        onClick = {
-                            isShieldToolsOpen = false
-                            onOpenSettings()
-                        },
-                        modifier = Modifier
-                            .size(34.dp)
-                            .testTag("shield_tool_settings")
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Settings,
-                            contentDescription = "Configurações",
-                            tint = colors.keyTextColor,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
-
-                    // 8. Close Button
-                    IconButton(
-                        onClick = { isShieldToolsOpen = false },
-                        modifier = Modifier
-                            .size(34.dp)
-                            .testTag("shield_tool_close")
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Close,
-                            contentDescription = "Fechar Ferramentas",
-                            tint = colors.keySecondaryTextColor,
-                            modifier = Modifier.size(18.dp)
-                        )
                     }
                 }
             } else {
@@ -435,6 +269,7 @@ fun SuggestionBar(
                                         if (isIncognitoActive) colors.accentKeyBackground.copy(alpha = 0.2f)
                                         else colors.actionKeyBackground.copy(alpha = 0.6f)
                                     )
+                                    .clickable(enabled = isIncognitoActive) { onToggleIncognito() }
                                     .padding(horizontal = 10.dp, vertical = 4.dp)
                             ) {
                                 Row(
@@ -448,7 +283,7 @@ fun SuggestionBar(
                                         modifier = Modifier.size(13.dp)
                                     )
                                     Text(
-                                        text = if (isIncognitoActive) "Modo Incógnito Ativo" else "Modo seguro ativo",
+                                        text = if (isIncognitoActive) "Incógnito ativo · toque p/ sair" else "Modo seguro ativo",
                                         fontSize = 11.sp,
                                         fontWeight = FontWeight.SemiBold,
                                         color = colors.keyTextColor
@@ -526,11 +361,45 @@ fun SuggestionBar(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             if (suggestions.isEmpty()) {
-                                Text(
-                                    text = "…",
-                                    color = colors.keySecondaryTextColor,
-                                    fontSize = 14.sp
-                                )
+                                // Sem sugestões: mostra os aplicativos do teclado na barra
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .horizontalScroll(appsScrollState),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(2.dp)
+                                ) {
+                                    BarTool(Icons.Default.AutoAwesome, "Agente IA", colors.accentKeyBackground, "bar_tool_ai", onOpenAi)
+                                    BarTool(Icons.Default.Translate, "Tradução", colors.keyTextColor, "bar_tool_translate", onOpenTranslate)
+                                    BarTool(Icons.Default.Assignment, "Área de Transferência", colors.keyTextColor, "bar_tool_clipboard", onOpenClipboard)
+                                    BarTool(Icons.Default.Quickreply, "Frases Rápidas", colors.keyTextColor, "bar_tool_quick_phrases", onToggleQuickPhrases)
+                                    BarTool(Icons.Default.DocumentScanner, "Scanner OCR", colors.keyTextColor, "bar_tool_ocr", onOpenOcr)
+                                    BarTool(
+                                        if (isIncognitoActive) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+                                        "Modo Incógnito", colors.keyTextColor, "bar_tool_incognito", onToggleIncognito
+                                    )
+                                    Box(
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(8.dp))
+                                            .background(if (isFloatingReaderEnabled) colors.accentKeyBackground.copy(alpha = 0.2f) else colors.actionKeyBackground)
+                                            .clickable {
+                                                val nextEnabled = !isFloatingReaderEnabled
+                                                isFloatingReaderEnabled = nextEnabled
+                                                onToggleFloatingReader(nextEnabled)
+                                            }
+                                            .padding(horizontal = 7.dp, vertical = 5.dp)
+                                            .testTag("bar_tool_floating_reader"),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text(
+                                            text = if (isFloatingReaderEnabled) "Bolha ON" else "Bolha OFF",
+                                            fontSize = 10.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = if (isFloatingReaderEnabled) colors.accentKeyBackground else colors.keyTextColor
+                                        )
+                                    }
+                                    BarTool(Icons.Default.Settings, "Configurações", colors.keyTextColor, "bar_tool_settings", onOpenSettings)
+                                }
                             } else {
                                 suggestions.take(3).forEachIndexed { index, suggestion ->
                                     val isCenterPrimary = index == (suggestions.size / 2).coerceAtMost(1)
@@ -598,34 +467,6 @@ fun SuggestionBar(
                         )
                     }
 
-                    IconButton(
-                        onClick = onOpenAi,
-                        modifier = Modifier
-                            .size(34.dp)
-                            .testTag("suggestion_ai_btn")
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.AutoAwesome,
-                            contentDescription = "Agente IA",
-                            tint = colors.accentKeyBackground,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
-
-                    IconButton(
-                        onClick = onOpenTranslate,
-                        modifier = Modifier
-                            .size(34.dp)
-                            .testTag("suggestion_translate_btn")
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Translate,
-                            contentDescription = "Abrir tradução",
-                            tint = colors.keySecondaryTextColor,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
-
                 }
             }
         }
@@ -640,10 +481,33 @@ fun SuggestionBar(
         ) {
             Icon(
                 imageVector = Icons.Default.Security,
-                contentDescription = if (isShieldToolsOpen) "Recolher Ferramentas" else "Abrir Ferramentas",
+                contentDescription = if (isShieldToolsOpen) "Recolher IA" else "Ferramentas de IA",
                 tint = colors.accentKeyBackground,
                 modifier = Modifier.size(19.dp)
             )
         }
+    }
+}
+
+@Composable
+private fun BarTool(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    description: String,
+    tint: androidx.compose.ui.graphics.Color,
+    tag: String,
+    onClick: () -> Unit
+) {
+    IconButton(
+        onClick = onClick,
+        modifier = Modifier
+            .size(34.dp)
+            .testTag(tag)
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = description,
+            tint = tint,
+            modifier = Modifier.size(18.dp)
+        )
     }
 }

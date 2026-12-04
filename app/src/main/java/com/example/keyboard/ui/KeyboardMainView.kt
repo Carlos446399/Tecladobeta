@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.example.ai.AiPanelView
+import com.example.ai.AiTool
 import com.example.keyboard.data.AppPhrasesRepository
 import com.example.keyboard.data.InferredTone
 import com.example.keyboard.data.db.ClipboardItemEntity
@@ -82,6 +83,7 @@ fun KeyboardMainView(
     var translationKeyboardMode by remember { mutableStateOf(KeyboardMode.LETTERS) }
     var translationShiftState by remember { mutableStateOf(ShiftState.OFF) }
     var aiPromptText by remember { mutableStateOf("") }
+    var aiStartTool by remember { mutableStateOf<AiTool?>(null) }
 
     // Adaptive Chameleon Theme Resolution (overrides default theme if enabled and match exists)
     val effectiveColors = remember(settings.themeType, settings.accentColorType, settings.adaptiveThemeEnabled, settings.ledEffectEnabled, activePackageName) {
@@ -158,6 +160,13 @@ fun KeyboardMainView(
                 onOpenAi = {
                     translationKeyboardMode = KeyboardMode.LETTERS
                     translationShiftState = ShiftState.OFF
+                    aiStartTool = null
+                    mode = KeyboardMode.AI
+                },
+                onAiTool = { tool ->
+                    translationKeyboardMode = KeyboardMode.LETTERS
+                    translationShiftState = ShiftState.OFF
+                    aiStartTool = tool
                     mode = KeyboardMode.AI
                 },
                 onOpenOcr = onOpenOcr,
@@ -267,6 +276,7 @@ fun KeyboardMainView(
                             colors = effectiveColors,
                             promptText = aiPromptText,
                             onPromptChange = { aiPromptText = it },
+                            startTool = aiStartTool,
                             isBlocked = isSecureFieldActive || isIncognitoActive,
                             getFieldText = getFieldTextForAi,
                             onReplaceFieldText = onReplaceFieldText,

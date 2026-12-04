@@ -29,6 +29,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -65,6 +66,7 @@ fun AiPanelView(
     colors: KeyboardThemeColors,
     promptText: String,
     onPromptChange: (String) -> Unit,
+    startTool: AiTool? = null,
     isBlocked: Boolean,
     getFieldText: () -> String,
     onReplaceFieldText: (String) -> Unit,
@@ -76,7 +78,7 @@ fun AiPanelView(
     val scope = rememberCoroutineScope()
 
     var hasKey by remember { mutableStateOf(AiAgent.getKey(context).isNotBlank()) }
-    var selectedTool by remember { mutableStateOf(AiTool.CORRIGIR) }
+    var selectedTool by remember { mutableStateOf(startTool ?: AiTool.CORRIGIR) }
     var isLoading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var results by remember { mutableStateOf<List<String>>(emptyList()) }
@@ -126,6 +128,13 @@ fun AiPanelView(
             }
             isLoading = false
         }
+    }
+
+    // Aberto por um botão do escudo: já executa a função escolhida
+    LaunchedEffect(Unit) {
+        val tool = startTool ?: return@LaunchedEffect
+        if (!hasKey || isBlocked) return@LaunchedEffect
+        if (tool.source == AiSource.PROMPT && promptText.isBlank()) selectedTool = tool else run(tool)
     }
 
     Column(
